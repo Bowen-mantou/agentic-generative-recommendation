@@ -4,7 +4,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 
-An experimental, auditable **agentic generative recommender** for shopping requests:
+An experimental, auditable **agentic generative recommender** for shopping requests.
+The [verified end-to-end prototype](docs/E2E_INTEGRATION_REPORT.md) uses **E5/FAISS as its only retrieval path**:
 
 ```
 User request (+ Mem0 memory)
@@ -12,11 +13,10 @@ User request (+ Mem0 memory)
       ▼
 Planner / Replanner (DeepSeek) ──► RecommendationPlan
       │
-      ├──► TIGER: RQ-VAE Semantic IDs + autoregressive generation
       └──► E5 + FAISS: multi-query semantic retrieval
                  │
                  ▼
-        Candidate Fusion (two-stage RRF)
+        Candidate Fusion (RRF across E5 queries)
                  │
                  ▼
    Python hard-constraint evaluator (pass / fail / unknown)
@@ -38,9 +38,10 @@ Planner / Replanner (DeepSeek) ──► RecommendationPlan
 
 This is a **research prototype**, not a production service. Offline evaluation uses
 Amazon Reviews 2023 review/rating proxy events; results are **not** purchase or conversion
-metrics. The repository documents negative results as well as positive ones — the TIGER
-pilot did **not** pass its quality gate and is marked **No-Go** instead of being silently
-replaced with a mock.
+metrics. The planned second retrieval path, TIGER, was tested separately: the team trained
+an RQ-VAE and an autoregressive next-item model in a pilot. TIGER did not beat the popularity
+baseline at the D11 gate, and combining it with E5 did not improve on E5 alone. The pilot
+is **No-Go** and was not added to the verified end-to-end path.
 
 > **Live status snapshot:** [docs/STATUS.md](docs/STATUS.md).
 > **Team discussion briefing:** [docs/BRIEFING.md](docs/BRIEFING.md) (2026-11-25 00:23 Asia/Shanghai).
@@ -51,12 +52,12 @@ replaced with a mock.
 |---|---|---|
 | Phase 0 — project skeleton, config, logging, trace | ✅ done | Pydantic contracts, observability |
 | Phase 1 — catalog + E5 + FAISS | ✅ done | 112,590 All_Beauty products, 768-dim E5, CPU index, manifests |
-| Phase 2 — fusion, constraints, candidate pool | ✅ done | Two-stage RRF, three-state constraint evaluator |
+| Phase 2 — fusion, constraints, candidate pool | ✅ done | E5 multi-query RRF and three-state constraint evaluator verified in E2E; cross-path RRF is part of the dual-retrieval design |
 | Phase 3 — Qwen3-Reranker-0.6B | ✅ done | Transformers-native CPU baseline, frozen |
 | Phase 4 — TIGER | ⛔ **No-Go** | Real RQ-VAE + autoregressive generator trained; Recall@10 0.15%/0.25%/0.07% (A1/B1/B2) vs popularity 0.34–0.82% and E5-profile 2.9–4.4%. No full training. [Report](docs/phase4/D1_B1_B2_GATE_REPORT.md) |
 | Phase 5 — Planner / Judgment / Controller | ✅ real E2E | DeepSeek Planner/Judgment + LangGraph controller executed end-to-end; STOP/REPLAN traces |
 | Phase 6 — Generator / Memory | ✅ implemented | DeepSeek Generator and Mem0 Adapter; real add/read/isolation validated in E2E |
-| Phase 7 — evaluation | ✅ v1.0 frozen / 🟡 P1 | 2,224 final samples frozen; P1 reranker top-10 on 2,224: no significant gain (+0.0006 NDCG, CI includes 0). [P1 report](docs/phase7/P1_RERANKER_REPORT.md) |
+| Phase 7 — evaluation | ✅ v1.0 frozen / 🟡 P1 | 2,224 final samples; P1 only reordered the same top 10, so Recall@10 could not change. NDCG@10 improved by 0.0006 (95% CI crosses zero); CPU reranking took 1,306 ms/sample. [P1 report](docs/phase7/P1_RERANKER_REPORT.md) |
 
 Test snapshot: **308 passed / 15 skipped** locally; the real E2E integration test passes on the
 CPU server (35.9 s). Unit tests run without GPUs, model weights, API keys or datasets.
@@ -151,12 +152,14 @@ tests/integration/ model/index/service tests (opt-in; skipped by default)
 - TIGER RQ-VAE and generator trained on real event sequences; evaluation includes popularity and
   E5-profile baselines and paired bootstrap confidence intervals.
 
+- The E5/FAISS single-retrieval path was verified end to end, including Qwen3 scoring in the integration test and real STOP/REPLAN traces.
+
 **Not yet verified / intentionally incomplete**
 
-- End-to-end real E2E (E5-only) is wired and tested; it is **not** the dual-path TIGER+E5 system.
+- The dual-path TIGER + E5 retrieval design did not pass end-to-end acceptance.
 - Controller thresholds remain uncalibrated (`calibrated: false`); P1 reranker was run on all 2,224 samples with a top-10 candidate budget (no significant gain), while a top-100/GPU run is still pending.
 - Mem0 `infer=True`, BM25 and multi-process concurrency are not verified.
-- TIGER is No-Go at current data scale and is not used as the primary recall path.
+- TIGER is No-Go on the tested pilots and is not part of the verified retrieval path.
 
 ## Limitations
 
