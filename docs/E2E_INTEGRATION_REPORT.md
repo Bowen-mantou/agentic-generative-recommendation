@@ -7,6 +7,12 @@
 
 ## 1. 结论
 
+本报告验证的是 **E5/FAISS 单路召回**的端到端原型。单路指候选只由 E5/FAISS 召回；
+后续仍有 Qwen3 精排、DeepSeek Judgment 和 LangGraph 的 STOP / REPLAN。
+原设计还包含 TIGER 召回。团队实际训练了 RQ-VAE 和自回归下一商品模型做 pilot，
+但 TIGER 未超过热度基线，混合召回也未超过 E5 单路，D11 判定 No-Go；未进入本轮 E2E，
+也未启动全量训练。见 [D11 Gate 报告](phase4/D1_B1_B2_GATE_REPORT.md)。
+
 统一命令：
 
 ```bash
@@ -23,7 +29,7 @@ Mem0 Read → DeepSeek Planner → E5/FAISS → Fusion → Hard Constraints
 → LangGraph Controller → STOP / REPLAN → DeepSeek Generator
 ```
 
-- 3 次完整真实运行（同一请求）：**57.9 s / 61.9 s / 66.5 s**；
+- 3 次完整真实运行（同一请求）：**57.9 s / 61.6 s / 66.5 s**；
 - 至少一次自然 **quality_satisfied STOP**：5 个商品，10 条有效 Judgment，117 eligible（最新一次）；
 - 至少一次自然 **REPLAN**：`$1` 预算约束触发第 1 轮 REPLAN，真实 Replanner 生成新 Query，
   第二轮后 `budget_exhausted` STOP，无商品被强行推荐；
@@ -104,13 +110,22 @@ Mem0 Read → DeepSeek Planner → E5/FAISS → Fusion → Hard Constraints
 | TIGER | D11 No-Go；本轮 E5-only，**不宣称双路召回完成** |
 | Q12 偏差 | 需课程/老师单独确认；本轮只完成 E5-only 工程主线 |
 | Controller 阈值 | `calibrated=false`；`min_judgments=3` 等是工程初值 |
-| 全量 Reranker / Cluster Bootstrap | P1 Top-10 已完成（2,224 条），无显著增益；Top-100/更大预算未跑 |
+| 离线 Reranker | P1 Top-10 和用户级 bootstrap 已完成（2,224 条）；Top-50/100 重排未评测 |
 | Mem0 `infer=True` 抽取 | 未验证；Adapter 固定 infer=False |
 | BM25/混合检索 | fastembed 未装，dense-only |
 | Qdrant 鉴权 | 仅回环、无鉴权/TLS |
 | API 成本硬上限 | 单请求 Controller 预算 20 次 API；未设置 provider 级日预算 |
 | 并发/多进程 | 未压测 |
 | 演示用户记忆 | `demo_user_002` 测试反馈保留，未清理 |
+
+### 6.1 精排接通与离线收益分开验证
+
+G2 的单次 E2E 记录验证了 Qwen3 能对 50 个候选真实评分，不代表大候选池有评测增益。
+[P1 离线报告](phase7/P1_RERANKER_REPORT.md)在 2,224 条样本上只重排 E5 的同一组 10 个候选；
+候选集合不变，因此 Recall@10 固定为 1.98%。NDCG@10 增加 0.0006，用户级 bootstrap 的
+95% 置信区间为 [-0.0008, +0.0019]；CPU 精排耗时约 1.3 秒/样本。
+离线标签是下一次评论/评分的商品，不是购买或人工标注的查询相关性。
+后续可固定同一批 Top-50/100 候选，对比 E5 原排序与精排后各取前 10 的召回、排序和耗时。
 
 ## 7. 证据文件
 
@@ -124,4 +139,4 @@ Mem0 Read → DeepSeek Planner → E5/FAISS → Fusion → Hard Constraints
 
 - **G0–G6 的 E5-only 真实 E2E 已通过**，可以演示“一个真实请求从记忆到生成”的完整链路；
 - 它不是双路召回验收，也不是 TIGER 成功；TIGER 的 D11 No-Go 与 E5-only 偏差必须在答辩/汇报中明确；
-- Phase 7 的 2,224 条全量 Reranker、Cluster Bootstrap 和 Controller 校准仍是后续工作。
+- Phase 7 的 P1 Top-10 重排和用户级 bootstrap 已完成；更大候选池的离线重排与 Controller 阈值校准仍是后续工作。
