@@ -2,8 +2,17 @@
 
 from __future__ import annotations
 
+import importlib.util
+from pathlib import Path
+
 import pytest
-from scripts.evaluate_reranker_p1 import _metrics
+
+_SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "evaluate_reranker_p1.py"
+_SPEC = importlib.util.spec_from_file_location("evaluate_reranker_p1", _SCRIPT)
+assert _SPEC is not None and _SPEC.loader is not None
+_MODULE = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(_MODULE)
+_metrics = _MODULE._metrics
 
 pytestmark = pytest.mark.unit
 
