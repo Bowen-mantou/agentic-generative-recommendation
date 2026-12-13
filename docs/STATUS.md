@@ -30,7 +30,7 @@
 | Phase 5 Planner/Judgment/Controller | ✅ E2E 通过 | DeepSeek Planner/Judgment、LangGraph 真实运行；STOP/REPLAN 有 trace |
 | Phase 6 Generator/Memory | ✅ 本轮实现 | DeepSeek Generator、Mem0 Adapter；E2E 与显式反馈写回验证 |
 | Phase 7 评测数据 | ✅ v1.0 冻结 | 2,224 条最终样本；人工复核完成；0 泄漏 |
-| Phase 7 指标实验 | 🟡 P1 完成（Top-10） | 2,224 条 E5 vs Reranker；Reranker NDCG +0.0006（CI 跨 0），无显著增益；Top-100 未跑 |
+| Phase 7 指标实验 | 🟡 P1 Top-10（MRR 待重跑） | NDCG/Recall：无显著增益；MRR 旧口径 E5 Top-100 vs Reranker Top-10 无效；Top-100 未跑 |
 
 ## 3. E2E 真实证据
 

@@ -57,9 +57,9 @@ is **No-Go** and was not added to the verified end-to-end path.
 | Phase 4 — TIGER | ⛔ **No-Go** | Real RQ-VAE + autoregressive generator trained; Recall@10 0.15%/0.25%/0.07% (A1/B1/B2) vs popularity 0.34–0.82% and E5-profile 2.9–4.4%. No full training. [Report](docs/phase4/D1_B1_B2_GATE_REPORT.md) |
 | Phase 5 — Planner / Judgment / Controller | ✅ real E2E | DeepSeek Planner/Judgment + LangGraph controller executed end-to-end; STOP/REPLAN traces |
 | Phase 6 — Generator / Memory | ✅ implemented | DeepSeek Generator and Mem0 Adapter; real add/read/isolation validated in E2E |
-| Phase 7 — evaluation | ✅ v1.0 frozen / 🟡 P1 | 2,224 final samples; P1 only reordered the same top 10, so Recall@10 could not change. NDCG@10 improved by 0.0006 (95% CI crosses zero); CPU reranking took 1,306 ms/sample. [P1 report](docs/phase7/P1_RERANKER_REPORT.md) |
+| Phase 7 — evaluation | ✅ v1.0 frozen / 🟡 P1 | 2,224 final samples; P1 reordered the same top 10, so Recall@10 could not change. NDCG@10 +0.0006 (95% CI crosses zero); MRR comparison invalid pending rerun; CPU reranking 1,306 ms/sample. [P1 report](docs/phase7/P1_RERANKER_REPORT.md) |
 
-Test snapshot: **308 passed / 15 skipped** locally; the real E2E integration test passes on the
+Test snapshot: **311 passed / 15 skipped** locally; the real E2E integration test passes on the
 CPU server (35.9 s). Unit tests run without GPUs, model weights, API keys or datasets.
 
 ## Quick start
@@ -67,7 +67,9 @@ CPU server (35.9 s). Unit tests run without GPUs, model weights, API keys or dat
 End-to-end (real E5 + Qwen3-Reranker + DeepSeek; see [runbook](docs/E2E_RUNBOOK.md)):
 
 ```bash
-agr recommend --query "fragrance-free moisturizer for sensitive skin" \n  --user-id demo_user --catalog artifacts/catalog/all_beauty_v2 \n  --bundle artifacts/faiss/e5-base-v2_all_beauty_v2
+agr recommend --query "fragrance-free moisturizer for sensitive skin" \
+  --user-id demo_user --catalog artifacts/catalog/all_beauty_v2 \
+  --bundle artifacts/faiss/e5-base-v2_all_beauty_v2
 agr feedback --user-id demo_user --product-id <product_id> --feedback positive
 ```
 

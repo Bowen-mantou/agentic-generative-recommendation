@@ -10,6 +10,7 @@ because the reranker only sees top-N.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import time
 from collections import defaultdict
@@ -25,7 +26,20 @@ def _read_jsonl(path: Path) -> list[dict]:
     ]
 
 
-def _metrics(rankings: list[list[str]], targets: list[str]) -> dict[str, Any]:
+def _metrics(
+    rankings: list[list[str]],
+    targets: list[str],
+    *,
+    max_rank: int | None = None,
+) -> dict[str, Any]:
+    """Compute metrics after optionally truncating every ranking to ``max_rank``.
+
+    Truncation is part of the metric definition, not just a display choice: MRR/NDCG
+    must use the same candidate budget for both methods being compared.
+    """
+    if max_rank is not None:
+        rankings = [ranking[:max_rank] for ranking in rankings]
+
     def recall(k: int) -> float:
         return sum(1 for r, t in zip(rankings, targets, strict=True) if t in r[:k]) / len(rankings)
 
@@ -43,7 +57,7 @@ def _metrics(rankings: list[list[str]], targets: list[str]) -> dict[str, Any]:
         "recall@50": round(recall(50), 4),
         "recall@100": round(recall(100), 4),
         "ndcg@10": round(ndcg / n, 4),
-        "mrr": round(reciprocal / n, 4),
+        "mrr@10" if max_rank == 10 else "mrr": round(reciprocal / n, 4),
     }
 
 
@@ -117,6 +131,7 @@ def main() -> int:
     parser.add_argument("--bootstrap-rounds", type=int, default=1000)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--checkpoint", type=Path, default=None)
+    parser.add_argument("--ranks-out", type=Path, default=None)
     args = parser.parse_args()
 
     import faiss
@@ -173,7 +188,10 @@ def main() -> int:
         [product_ids[int(index_)] for index_ in found[i] if index_ >= 0] for i in range(len(rows))
     ]
     e5_metrics = _metrics(e5_rankings, target)
+    e5_top10_rankings = [ranking[: args.top_n] for ranking in e5_rankings]
+    e5_top10_metrics = _metrics(e5_top10_rankings, target, max_rank=args.top_n)
     print("E5", json.dumps(e5_metrics), flush=True)
+    print("E5_top10", json.dumps(e5_top10_metrics), flush=True)
 
     texts = {
         pair.product_id: pair.rerank_text for pair in load_text_pairs(args.catalog / "texts.jsonl")
@@ -223,7 +241,7 @@ def main() -> int:
     if checkpoint.is_file():
         checkpoint.unlink()
     rerank_latency = (time.perf_counter() - started) * 1000 / max(1, len(rows))
-    rerank_metrics = _metrics(reranked, target)
+    rerank_metrics = _metrics(reranked, target, max_rank=args.top_n)
     if args.top_n < 50:
         rerank_metrics["recall@50"] = None
     if args.top_n < 100:
@@ -232,7 +250,7 @@ def main() -> int:
     deltas = [
         _bootstrap_delta(
             reranked,
-            e5_rankings,
+            e5_top10_rankings,
             target,
             users,
             metric=metric,
@@ -241,17 +259,41 @@ def main() -> int:
         )
         for metric in ("ndcg", "mrr", "recall")
     ]
+    ranks_out = args.ranks_out or args.out.with_name(args.out.stem + "_ranks.jsonl")
+    with ranks_out.open("w", encoding="utf-8") as handle:
+        for i, row in enumerate(rows):
+            handle.write(
+                json.dumps(
+                    {
+                        "sample_id": row["sample_id"],
+                        "user_hash": hashlib.sha256(users[i].encode()).hexdigest()[:12],
+                        "target": target[i],
+                        "e5_top10": e5_top10_rankings[i],
+                        "reranked_top10": reranked[i][: args.top_n],
+                    },
+                    ensure_ascii=False,
+                )
+                + "\n"
+            )
     payload = {
         "dataset": "v1.0 final (2,224)",
         "samples": len(rows),
         "candidate_budget": args.top_n,
-        "methods": {"e5_only": e5_metrics, "e5_plus_reranker": rerank_metrics},
+        "methods": {
+            "e5_only": e5_metrics,
+            "e5_only_top10": e5_top10_metrics,
+            "e5_plus_reranker": rerank_metrics,
+        },
         "bootstrap_reranker_minus_e5": deltas,
         "latency_ms_per_sample": {"e5": round(e5_latency, 1), "rerank": round(rerank_latency, 1)},
+        "fair_comparison": (
+            f"MRR@10 and NDCG@10 use the same top-{args.top_n} budget for both methods"
+        ),
+        "ranks_file": str(ranks_out),
         "note": (
             f"Reranker sees E5 top-{args.top_n}; reranked Recall@50/100 is not comparable. "
-            "Read it from e5_only. Reranker max_length="
-            f"{args.max_length}, batch={args.batch_size}."
+            "Read it from e5_only. MRR/NDCG use the same top budget for both methods. "
+            f"Reranker max_length={args.max_length}, batch={args.batch_size}."
         ),
     }
     args.out.parent.mkdir(parents=True, exist_ok=True)

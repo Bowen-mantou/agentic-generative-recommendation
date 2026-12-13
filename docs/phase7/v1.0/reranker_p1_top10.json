@@ -60,5 +60,7 @@
     "rerank": 1306.0
   },
   "note": "Reranker sees E5 top-10; Recall@50/100 for reranked path are not comparable and should be read from e5_only. Reranker max_length=512, batch=64.",
-  "postprocessing": "Reranker Recall@50/100 set null: its candidate budget is top-10, so these values are not comparable to E5 full top-100."
+  "postprocessing": "Reranker Recall@50/100 set null: its candidate budget is top-10, so these values are not comparable to E5 full top-100.",
+  "fairness_status": "mrr_invalid_pending_rerun",
+  "fairness_note": "Old E5 MRR used Top-100 while reranker used Top-10; NDCG@10/Recall@10 are fair. Script fixed; rerun required for MRR@10."
 }

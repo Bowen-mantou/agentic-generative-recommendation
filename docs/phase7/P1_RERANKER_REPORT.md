@@ -5,7 +5,13 @@
 - 基线：`e2e-baseline-v1`
 - 实验：E5-only（Top-100） vs E5 + Qwen3-Reranker（E5 Top-10 重排）
 - 结果文件：[reranker_p1_top10.json](v1.0/reranker_p1_top10.json)（原始：[raw](v1.0/reranker_p1_top10_raw.json)）
-- 状态：**已完成；Reranker 未显示统计显著增益**
+- 状态：**Top-10 已跑；NDCG/Recall 可读，MRR 口径无效待重跑**
+
+> **2026-12-13 更正**：独立审查发现本报告旧版 MRR/bootstrap 把 E5 的 Top-100 列表与
+> Reranker 的 Top-10 列表直接比较，MRR 不公平；MRR/MRR-delta 数字已撤回。
+> NDCG@10/Recall@10 使用相同 top-10 候选预算，结论不变。脚本已修复并新增“目标排第 11”
+> 回归测试；需要服务器恢复后用 `--ranks-out` 重跑才能给出公平 MRR。
+> 相关记录：[audit](../audit/2026-12-13-acceptance.md)。
 
 ## 1. 实验设置
 
@@ -28,14 +34,16 @@
 | 方法 | Recall@10 | Recall@50 | Recall@100 | NDCG@10 | MRR |
 |---|---:|---:|---:|---:|---:|
 | E5-only（Top-100） | **1.98%** | **3.33%** | **3.60%** | 0.0121 | 0.0104 |
-| E5 + Reranker（Top-10 重排） | 1.98% | — | — | **0.0127** | 0.0104 |
+| E5 + Reranker（Top-10 重排） | 1.98% | — | — | **0.0127** | 0.0104† |
 
-用户级 cluster bootstrap（Reranker − E5，1,301 个用户簇）：
+† 旧版 MRR 比较无效：E5 使用 Top-100、Reranker 使用 Top-10；公平 MRR 需重跑。
+
+用户级 cluster bootstrap（Reranker − E5，1,301 个用户簇；MRR 行同旧口径，待重跑）：
 
 | 指标 | Delta | 95% CI | Bootstrap P(delta>0) |
 |---|---:|---|---:|
 | NDCG@10 | +0.0006 | [-0.0008, +0.0019] | 0.783 |
-| MRR | -0.0000 | [-0.0019, +0.0018] | 0.467 |
+| MRR† | -0.0000 | [-0.0019, +0.0018] | 0.467 |
 | Recall@10 | 0.0000 | [0, 0] | 0 |
 
 ## 3. 解释
@@ -44,7 +52,7 @@
    商品带入；目标如果在 E5 Top-10 内，重排不会改变是否命中；如果在外面，也无法召回。
 2. **NDCG@10 略升但不显著**：+0.0006，95% CI 跨 0；bootstrap 78.3% 重采样为正，
    不能声称 Reranker 带来可靠排序增益。
-3. **MRR 无变化**：目标商品的平均排名位置基本未变。
+3. **MRR 旧口径无效**：E5 用 Top-100、Reranker 用 Top-10；不能据此声称 MRR 无变化，需重跑。
 4. **成本显著上升**：Reranker 1,306 ms/样本，比 E5 8.3 ms 高约 157 倍；
    在 CPU 上不是“免费”的改进。
 5. **任务口径限制**：离线标签是“下一次评论/评分商品”，不是“Query 相关性”；
@@ -52,8 +60,8 @@
 
 ## 4. 结论
 
-- **P1 的当前配置（Top-10 重排）不支持在默认 E2E 中加入 Reranker**：无显著 Recall/NDCG/MRR 增益，
-  延迟成本高；
+- **P1 的当前配置（Top-10 重排）不支持在默认 E2E 中加入 Reranker**：Recall 结构性相同、NDCG 不显著，
+  MRR 待公平重跑；延迟成本高；
 - 保留 Reranker 为可选阶段（Phase 3 / 诊断），不改变 E5-only 默认路径；
 - 若继续 P1，下一步应做 **Top-50 / Top-100 候选预算**与 **GPU/并行**，否则与协议 §10 的
   “统一候选预算”不可比；本报告的 Top-10 是受 CPU 预算限制的工程版。

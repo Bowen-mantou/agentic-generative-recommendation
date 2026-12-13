@@ -102,7 +102,7 @@
 | 组 | 配置 | 指标 | 当前状态 |
 |---|---|---|---|
 | A Baseline | E5 + FAISS 直接相似度排序 | NDCG@10、MRR、Recall@K、Latency | ✅ 2,224 条：Recall@10 1.98%，NDCG .0121，MRR .0104，8.3 ms |
-| B Reranker | E5 Top-K → Qwen3-Reranker 重排 | 同上 | 🟡 Top-10：NDCG .0127（CI 跨 0），1,306 ms；Top-50/100 未跑 |
+| B Reranker | E5 Top-K → Qwen3-Reranker 重排 | 同上 | 🟡 Top-10：NDCG .0127（CI 跨 0），1,306 ms；MRR 口径待重跑；Top-50/100 未跑 |
 
 ## 建议的下一步（按投入产出）
 
