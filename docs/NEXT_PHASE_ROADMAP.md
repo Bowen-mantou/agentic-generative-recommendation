@@ -2,7 +2,8 @@
 
 - 日期：2026-11-25
 - 基线：`e2e-baseline-v1`（5ea7b5a；E2E code `a1c987f`）
-- 当前结论：**P0 完成；P1 完成 Top-10 版本；P2–P4 待执行**。
+- 当前结论：**P0 完成；P1 Top-10 历史版本完成但环境已丢失；P2–P4 阻塞于新环境**。
+- **2026-12-13：服务器与 NFS 数据全部丢失；恢复步骤见 [INCIDENT](INCIDENT_2026-12-13_DATA_LOSS.md)。**
 - 关联：[E2E 报告](E2E_INTEGRATION_REPORT.md)、[P1 报告](phase7/P1_RERANKER_REPORT.md)、[STATUS](STATUS.md)
 
 ## P0 — 冻结 E2E 基线 ✅

@@ -1,5 +1,10 @@
 # E2E Baseline Freeze V1
 
+> **2026-12-13 update:** the server and NFS data behind this baseline were lost. The Git tag
+> and code remain, but the 2,224-sample JSONL, FAISS index, model cache and Qdrant data are gone.
+> This dossier is a historical record, not a currently reproducible environment. See
+> [INCIDENT_2026-12-13_DATA_LOSS.md](INCIDENT_2026-12-13_DATA_LOSS.md).
+
 - 冻结时间：2026-11-25 07:05（Asia/Shanghai）
 - 用途：固定已经跑通的 E5-only E2E 主线，后续优化不得静默破坏；P1 Reranker 实验以此为对照基线。
 - Git commit：`5ea7b5a`（tag `e2e-baseline-v1`；被冻结的 E2E 代码基线为 `a1c987f`）

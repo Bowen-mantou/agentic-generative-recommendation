@@ -21,8 +21,8 @@
 | K13 | Phase 7 v1.0 最终集与 E2E 用户/场景不同 | 不能相互替代 | E2E 是单请求链路验收；评测集是离线资产 |
 | K14 | LangGraph 在 `/tmp` venv，重建需补装 | 环境可复现性 | runbook 记录；bootstrap 需补 workflow/memory extra |
 | K15 | P1 MRR 旧口径 E5 Top-100 vs Reranker Top-10 | MRR 比较无效 | 已修复脚本 + rank-11 测试；待服务器恢复重跑；NDCG/Recall 不受影响 |
-| K16 | 服务器 SSH host key 变化、旧密码/密钥被拒 | P2–P4 无法继续 | 需管理员确认新指纹并给新凭据；先只读核对数据再实验 |
-| K17 | 本地无 catalog/FAISS/评测数据 | 无法本地复现 E2E/P1 | 数据在 NFS；恢复服务器后检查 |
+| K16 | 服务器与 NFS 数据已确认全部丢失 | P2–P4、E2E/P1 复现全部阻塞 | 按 [INCIDENT](INCIDENT_2026-12-13_DATA_LOSS.md) 重建；旧指标只作历史证据 |
+| K17 | 本地无 catalog/FAISS/2,224 条 JSONL | 无法本地复现 E2E/P1 | 需重新下载/构建；本地只有代码和汇总 |
 
 ## 不应出现的说法
 

@@ -6,6 +6,10 @@
 - 服务器：`192.0.2.10`（公开文档占位地址），数据在 NFS `/mnt/agr-data`
 - 讨论简报：[BRIEFING.md](BRIEFING.md)；E2E 报告：[E2E_INTEGRATION_REPORT.md](E2E_INTEGRATION_REPORT.md)
 
+> **2026-12-13 数据丢失事件：服务器与 NFS 数据已全部丢失。** 本文件以下内容是历史快照；
+> 代码/文档/528 条人工复核 CSV 等保留在 Git，但 2,224 条逐样本数据、索引、模型缓存
+> 和 Qdrant 数据不可恢复。恢复方案见 [INCIDENT_2026-12-13_DATA_LOSS.md](INCIDENT_2026-12-13_DATA_LOSS.md)。
+>
 > 本文件是**快照**，如实区分“已真实跑通 / 仅有代码与测试 / 未实现”。
 > 不把 Mock、图级测试或离线评测数据当作端到端服务验收。
 
@@ -88,7 +92,7 @@
 | 真实 E2E 测试 | 服务器 1 passed（35.9 s） |
 | ruff / mypy | 全绿（80 source files） |
 | GitHub Actions | Python 3.10/3.11（提交后运行） |
-| Qdrant | `agr-qdrant` v1.20.2，127.0.0.1:6333，collection `agr_user_memory` |
+| Qdrant | 原 `agr-qdrant` 数据已随服务器丢失；需在新环境重建 |
 | 仓库策略 | 数据/权重/索引/密钥不入库；trace/summary 入 `docs/e2e/`，完整 trace 在 NFS |
 
 ## 8. 结论
@@ -103,5 +107,6 @@
 - Phase 4 No-Go：[D1_B1_B2_GATE_REPORT.md](phase4/D1_B1_B2_GATE_REPORT.md)
 - Phase 6：[GENERATOR_MEMORY.md](phase6/GENERATOR_MEMORY.md)、[D9_MEMORY_DEPLOYMENT.md](phase6/D9_MEMORY_DEPLOYMENT.md)
 - 评测：[P1 Reranker 报告](phase7/P1_RERANKER_REPORT.md)、[EVALUATION_DATASET_CONSTRUCTION_PROTOCOL_V1.0.md](phase7/EVALUATION_DATASET_CONSTRUCTION_PROTOCOL_V1.0.md)、[v1.0 manifest](phase7/v1.0/evaluation_manifest_final.json)
+- 数据丢失事件：[INCIDENT_2026-12-13_DATA_LOSS.md](INCIDENT_2026-12-13_DATA_LOSS.md)
 - 下一阶段路线：[NEXT_PHASE_ROADMAP.md](NEXT_PHASE_ROADMAP.md)
 - 已知问题：[KNOWN_ISSUES.md](KNOWN_ISSUES.md)

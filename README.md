@@ -43,6 +43,9 @@ an RQ-VAE and an autoregressive next-item model in a pilot. TIGER did not beat t
 baseline at the D11 gate, and combining it with E5 did not improve on E5 alone. The pilot
 is **No-Go** and was not added to the verified end-to-end path.
 
+> **2026-12-13 data-loss notice:** the S4000 server and NFS data are gone; results are historical
+> and not currently reproducible. See [the incident/recovery plan](docs/INCIDENT_2026-12-13_DATA_LOSS.md).
+>
 > **Live status snapshot:** [docs/STATUS.md](docs/STATUS.md).
 > **Team discussion briefing:** [docs/BRIEFING.md](docs/BRIEFING.md) (2026-11-25 00:23 Asia/Shanghai).
 
